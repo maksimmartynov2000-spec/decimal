@@ -1,8 +1,8 @@
 {
   "name": "Decimals",
   "short_name": "Decimals",
-  "description": "Тренажёр по десятичным дробям",
-  "lang": "ru",
+  "description": "Decimals practice",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
