@@ -10,7 +10,7 @@ function applyTheme(t) {
 const SPLASH_MS = 10000;
 // Сцены расписаны в секундах для 6-секундной заставки; при 10 секундах всё идёт медленнее в том же порядке (TS = 10/6).
 const SPLASH_TS = SPLASH_MS / 6000;
-const SPLASH_TAP_MS = 5000; // с какого момента заставку можно пропустить касанием
+const SPLASH_TAP_MS = 5000; // с какого момента заставку можно пропустить касанием; со второго запуска за день — сразу
 
 // Сцены заставки: при каждом запуске — одна из шести, случайная, но не та же, что в прошлый раз (номер — в dec:splash).
 // Сцена — короткое решение, как в тетради (три-четыре строки, «=» в одну колонку), и стрелки, которые «рисует рука».
@@ -240,13 +240,18 @@ function splashHide() {
     splashWaiters.splice(0).forEach((fn) => fn());
   };
   Promise.all([loaded, fonts, icon, minTime]).then(finish, finish);
-  // пропуск: после загрузки и не раньше 5-й секунды внизу появляется «Коснитесь, чтобы начать», касание сразу открывает приложение
-  const tapTime = new Promise((r) => setTimeout(r, Math.max(0, SPLASH_TAP_MS - performance.now())));
-  Promise.all([loaded, fonts, icon, tapTime]).then(() => {
+  // пропуск: внизу появляется «Коснитесь, чтобы начать», касание сразу открывает приложение.
+  // Первый запуск за день — после загрузки и не раньше 5-й секунды; остальные в тот же день — сразу.
+  const canTap = () => {
     if (splashGone || !el) return;
     el.classList.add('tap');
     el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); finish(); });
-  }, () => {});
+  };
+  const today = dayKey(), again = store.get('splashDay', '') === today;
+  if (again) { canTap(); return void setTimeout(finish, 15000); }
+  store.set('splashDay', today);
+  const tapTime = new Promise((r) => setTimeout(r, Math.max(0, SPLASH_TAP_MS - performance.now())));
+  Promise.all([loaded, fonts, icon, tapTime]).then(canTap, () => {});
   setTimeout(finish, 15000); // что бы ни случилось, заставка не останется навсегда
 }
 
