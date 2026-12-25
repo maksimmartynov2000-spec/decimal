@@ -46,14 +46,19 @@ ok(!half.length, 'в условии сказано про число знако�
 
 // каждый ключ из кода есть в словаре, каждая фраза где-то нужна
 const code = fs.readdirSync(SRC).filter((f) => !/^0[2-5]/.test(f)).map(read).join('\n');
-const used = [...code.matchAll(/\b(?:U|T|RU)\('(\w+)'/g)].map((m) => m[1]).filter((k) => !/^(ls|lv|t|d)$/.test(k));
+const used = [...code.matchAll(/\b(?:U|T|RU|accSay)\('(\w+)'/g)].map((m) => m[1]).filter((k) => !/^(ls|lv|t|d|acc)$/.test(k));
 ok(!used.filter((k) => ru[k] === undefined).length, 'все ключи из кода есть в словаре' + list(used.filter((k) => ru[k] === undefined)));
-const dead = keys.filter((k) => !/^(ls|lv|t|d)\d+[wc]?$/.test(k) && !code.includes("'" + k + "'"));
+// общий файл 04-words-shared.js не меняем: его фразы нужны и тренажёрам, где окна ещё прежние
+const keysOf = (f) => { const x = { ids: IDS, dict: {}, add: (id, d) => { x.dict[id] = Object.assign(x.dict[id] || {}, d); } }; new Function('window', read(f))({ L10N: x }); return Object.keys(x.dict.ru); };
+const K = { shared: keysOf('04-words-shared.js'), acc: keysOf('04-words-accounts.js'), own: keysOf('05-words.js') };
+const dead = K.acc.concat(K.own).filter((k) => !/^(ls|lv|t|d|acc)\d+[wc]?$/.test(k) && !code.includes("'" + k + "'"));
 ok(!dead.length, 'лишних фраз в словаре нет' + list(dead));
+const twice = K.acc.filter((k) => K.shared.includes(k) || K.own.includes(k)).concat(K.own.filter((k) => K.shared.includes(k)));
+ok(!twice.length && K.acc.every((k) => /^(acc|en|me|set|whyMove)/.test(k)), 'ни один ключ не записан в двух файлах, у фраз аккаунтов и окон свои приставки' + list(twice));
 
-// общий файл шести тренажёров
-const shared = read('04-words-shared.js').split('(function (L) {')[1] + read('02-l10n.js').split('window.L10N =')[1];
-ok(!/fraction|decimal|дроб|bruch|br[uü]che|dezimal|décimal|fracci|分数|小数|FRC1|DEC1|averages/i.test(shared.replace(/десятичный знак/g, '')), 'в общем файле нет ни слова про дроби и нет названия приложения');
+// общие файлы тренажёров
+const shared = read('04-words-accounts.js').split('(function (L) {')[1] + read('04-words-shared.js').split('(function (L) {')[1] + read('02-l10n.js').split('window.L10N =')[1];
+ok(!/fraction|decimal|дроб|bruch|br[uü]che|dezimal|décimal|fracci|分数|小数|FRC1|DEC1|averages/i.test(shared.replace(/десятичный знак/g, '')), 'в общих файлах нет ни слова про дроби и нет названия приложения');
 
 // ---------- язык устройства ----------
 const det = [[['ru-RU'], 'ru'], [['en-AU'], 'en-GB'], [['en-US'], 'en-US'], [['de-CH'], 'de'], [['fr-CA'], 'fr'], [['es-419'], 'es'], [['zh-TW'], 'zh'], [['id-ID', 'en-US'], 'en-US'], [['id-ID'], 'en-GB'], [[], 'en-GB']];
