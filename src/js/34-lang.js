@@ -1,11 +1,13 @@
 // ===================== Языки на этом устройстве =====================
 // Язык интерфейса и язык заданий выбираются отдельно, выбор общий для устройства (не для профиля):
 //   dec:langUi, dec:langTask — выбранные языки; dec:setup — 'new' → 'done' (экраны первого запуска пройдены).
+// Тренажёр без языков (APP.langs = false в 29-app.js): всё по-русски, задания — English (UK), ключей не заводим, выбора нет.
 // U(ключ) — фраза на языке интерфейса, T(ключ) — на языке заданий, RU(ключ) — всегда по-русски (отчёт для репетитора).
 //
 // Задание внутри приложения всегда записано одинаково, как в версии 3: «Work out», «×», «÷», точка, «0.5, 0.45». В таком виде оно лежит
 // в хранилище и в appScreen, его же проверяет tests/gen.js. На язык заданий переводится только показ: taskQ, taskX.
 const LANG = (() => {
+  if (!APP.langs) return { device: 'ru', first: false, ui: 'ru', task: 'en-GB', choose() {}, save() {}, done() {} };
   const L = window.L10N, nav = typeof navigator === 'undefined' ? {} : navigator;
   const dev = L.detect(nav.languages && nav.languages.length ? nav.languages : [nav.language || '']);
   let setup = store.get('setup', null);
